@@ -26,7 +26,7 @@ dart --version
 
 ## 📦 What's Included
 
-- Dart SDK 3.13.5
+- Dart SDK 3.14.2
 - Native `dart.exe` launcher that works inside MSYS2 bash
 - MINGW64 only (UCRT64 and CLANG64 are not supported)
 

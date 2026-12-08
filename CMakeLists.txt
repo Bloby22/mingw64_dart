@@ -29,3 +29,8 @@ target_link_libraries(core PUBLIC ${CURL_LIBRARY})
 
 add_executable(release_client src/release_client.cpp)
 target_link_libraries(release_client PRIVATE core)
+
+enable_testing()
+add_test(NAME release_client_help COMMAND release_client --help)
+add_test(NAME release_client_no_args COMMAND release_client)
+set_tests_properties(release_client_no_args PROPERTIES WILL_FAIL TRUE)

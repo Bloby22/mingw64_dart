@@ -129,7 +129,7 @@ namespace Utils {
                             case 'n': out.push_back('\n'); break;
                             case 'r': out.push_back('\r'); break;
                             case 't': out.push_back('\t'); break;
-                            case 'u': out.push_back(UnicodeEscape()); break;
+                            case 'u': out += UnicodeEscape(); break;
                             default: Fail("neplatny escape");
                         }
                     } else {
@@ -139,10 +139,40 @@ namespace Utils {
                 return out;
             }
 
-            char UnicodeEscape() {
+            // Decode a \uXXXX escape (including surrogate pairs) and
+            // return the character encoded as UTF-8. The old version only
+            // accepted code points below 0x80 and failed on anything else,
+            // even though the rest of the parser passes UTF-8 through.
+            std::string UnicodeEscape() {
                 unsigned code = Hex4();
-                if (code < 0x80) return static_cast<char>(code);
-                Fail("escape > 0x7F neni podporovan");
+                if (code >= 0xD800 && code <= 0xDBFF) {
+                    if (pos_ + 6 > s_.size() || s_[pos_] != '\\' || s_[pos_ + 1] != 'u')
+                        Fail("neplatny \\u escape (surrogate)");
+                    pos_ += 2;
+                    unsigned low = Hex4();
+                    if (low < 0xDC00 || low > 0xDFFF)
+                        Fail("neplatny \\u escape (surrogate)");
+                    code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                } else if (code >= 0xDC00 && code <= 0xDFFF) {
+                    Fail("neplatny \\u escape (surrogate)");
+                }
+                std::string out;
+                if (code < 0x80) {
+                    out.push_back(static_cast<char>(code));
+                } else if (code < 0x800) {
+                    out.push_back(static_cast<char>(0xC0 | (code >> 6)));
+                    out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                } else if (code < 0x10000) {
+                    out.push_back(static_cast<char>(0xE0 | (code >> 12)));
+                    out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                } else {
+                    out.push_back(static_cast<char>(0xF0 | (code >> 18)));
+                    out.push_back(static_cast<char>(0x80 | ((code >> 12) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                }
+                return out;
             }
 
             unsigned Hex4() {
@@ -206,7 +236,11 @@ namespace Utils {
                     std::abs(number) < 1e15) {
                     out = std::to_string(static_cast<long long>(number));
                 } else {
-                    out = std::to_string(number);
+                    // std::to_string(double) always prints six decimals
+                    // ("0.100000"); %.15g keeps the shortest readable form.
+                    char buf[32];
+                    std::snprintf(buf, sizeof(buf), "%.15g", number);
+                    out = buf;
                 }
                 break;
             }

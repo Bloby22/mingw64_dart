@@ -22,7 +22,7 @@ build: configure
 
 rebuild: clean build
 
-test: configure
+test: build
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 
 clean:

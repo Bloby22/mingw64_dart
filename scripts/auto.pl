@@ -183,6 +183,21 @@ if (!$no_bump && $dart_changed) {
 
 write_file($pkgbuild, $pb);
 
+# Keep README.md in sync with the Dart version, otherwise it drifts
+# behind PKGBUILD again (it said 3.13.5 while PKGBUILD was already 3.14.2).
+# Note: .github/workflows/update.yml must list README.md in add-paths,
+# or the change made here is dropped when the update PR is created.
+my $readme = File::Spec->catfile($root, 'README.md');
+if (-f $readme) {
+    my $rm = read_file($readme);
+    if ($rm =~ s/^- Dart SDK \d+(?:\.\d+)*$/- Dart SDK $new_dart/m) {
+        write_file($readme, $rm);
+        print "README.md -> Dart SDK $new_dart\n";
+    } else {
+        warn "WARNING: Dart SDK version line not found in README.md, README not updated.\n";
+    }
+}
+
 print "Dart version: $new_dart\n";
 print "SHA-256: $dart_sha\n";
 print "PKGBUILD updated successfully.\n";

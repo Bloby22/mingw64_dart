@@ -26,6 +26,12 @@ namespace API {
                 curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
                 curl_easy_setopt(h, CURLOPT_FAILONERROR, 1L);
                 curl_easy_setopt(h, CURLOPT_USERAGENT, "mingw64-dart/0.1");
+                // Do not hang forever on a dead connection: fail the
+                // connect after 30 s, and abort a stalled transfer
+                // (< 1 KiB/s for 60 s) instead of waiting indefinitely.
+                curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT, 30L);
+                curl_easy_setopt(h, CURLOPT_LOW_SPEED_LIMIT, 1024L);
+                curl_easy_setopt(h, CURLOPT_LOW_SPEED_TIME, 60L);
             }
 
             ~Easy() {
@@ -110,6 +116,11 @@ namespace API {
     
         std::error_code ec;
         std::filesystem::remove(dest, ec);
-        std::filesystem::rename(part, dest);
+        ec.clear();
+        std::filesystem::rename(part, dest, ec);
+        if (ec) {
+            throw Error("Nelze presunout stazeny soubor " + part.string() +
+                        " -> " + dest.string() + ": " + ec.message());
+        }
     }
 }
