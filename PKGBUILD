@@ -1,8 +1,8 @@
 # Maintainer: BlobyCZ
-_dart_version=3.14.2
+_dart_version=3.14.3
 _realname=dart
 pkgname="${MINGW_PACKAGE_PREFIX}-${_realname}"
-pkgver=3.14.2
+pkgver=3.14.3
 pkgrel=1
 
 pkgdesc='Dart SDK for MinGW64 (native dart.exe launcher)'
@@ -24,7 +24,7 @@ source=(
 )
 
 sha256sums=(
-    '8b30218b7fa0c138c86b10b2d235cf10d1cfddd78470bc28e27cea3b793c9ad5'
+    'a8928d3f81fe5cb6eb5ef6769a9576b944f5ae0d5a25245d31c1e53dde58c12a'
     'SKIP'
     'SKIP'
 )
